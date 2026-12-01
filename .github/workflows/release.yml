@@ -1,0 +1,47 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v0\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9A-Za-z-][0-9A-Za-z-]*))*)?$') { throw 'Expected a v0.MINOR.PATCH tag, optionally with a prerelease suffix.' }
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: dotnet restore RegionManager.sln
+      - run: dotnet build RegionManager.sln -c Release --no-restore
+      - run: dotnet test RegionManager.sln -c Release --no-build
+      - run: npm install --global snyk@1
+      - run: snyk test --file=RegionManager.sln
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Publish portable application
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          dotnet publish src/RegionManager.App/RegionManager.App.csproj -c Release -r win-x64 --self-contained true -p:Version=$version -o artifacts/publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path artifacts/publish/* -DestinationPath artifacts/RegionManager-win-x64.zip
+          $hash = (Get-FileHash artifacts/RegionManager-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  RegionManager-win-x64.zip" | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
+      - name: Create GitHub release
+        shell: pwsh
+        run: |
+          $args = @('release', 'create', $env:GITHUB_REF_NAME, 'artifacts/RegionManager-win-x64.zip', 'artifacts/SHA256SUMS.txt', '--generate-notes')
+          if ($env:GITHUB_REF_NAME.Contains('-')) { $args += '--prerelease' }
+          gh @args
+        env:
+          GH_TOKEN: ${{ github.token }}

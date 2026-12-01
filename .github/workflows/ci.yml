@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore RegionManager.sln
+      - run: dotnet build RegionManager.sln --configuration Release --no-restore
+      - run: dotnet test RegionManager.sln --configuration Release --no-build
+  snyk:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: dotnet restore RegionManager.sln
+      - run: npm install --global snyk@1
+      - name: Scan NuGet dependencies
+        run: snyk test --file=RegionManager.sln
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
