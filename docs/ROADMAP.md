@@ -16,6 +16,14 @@
 
 - Tray lifecycle, single instance, configuration, exclusions, shortcuts, snapping and overlay.
 
+## Future: Automatic monitor layouts
+
+- Remember the last layout selected for a recognized monitor and restore it when the monitor reconnects.
+- Allow users to create, edit, order and enable or disable any number of layout rules based on an exact resolution or a range of resolutions. Apply matching rules automatically when monitors are connected or display settings change.
+- Prefer a remembered monitor-specific selection when a reliable identity is available; otherwise use the first matching enabled rule, with a documented default when no rule matches. Let users override the selected layout.
+- Make rule ordering visible so users can resolve overlapping ranges. Test resolution changes, multiple monitors with the same resolution, reconnecting displays and unavailable or changed monitor identities.
+- Resolution alone cannot distinguish two monitors with identical dimensions. Investigate stable monitor identifiers and provide predictable fallback behavior when identification is ambiguous.
+
 ## Milestone 3: Stable release
 
 - Compatibility testing, documentation, and explicit owner approval before 1.0.0.
