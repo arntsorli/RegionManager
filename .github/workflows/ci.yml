@@ -34,3 +34,34 @@ jobs:
         run: snyk test --file=RegionManager.sln
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+  installer:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish and compile installer
+        shell: pwsh
+        run: |
+          dotnet publish src/RegionManager.App/RegionManager.App.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler not found.' }
+          & $iscc installer/RegionManager.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify install and uninstall
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP 'RegionManager-install-test'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $installer = Join-Path $PWD 'artifacts/RegionManager-Setup-win-x64.exe'
+          $result = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=autostart', "/DIR=$target") -WindowStyle Hidden -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw "Installer failed: $($result.ExitCode)" }
+          $expected = '"' + (Join-Path $target 'RegionManager.App.exe') + '" --background'
+          if ((Get-ItemPropertyValue -Path $key -Name RegionManager) -ne $expected) { throw 'Autostart command is incorrect.' }
+          if (-not (Test-Path (Join-Path $target 'RegionManager.App.exe'))) { throw 'Application was not installed.' }
+          $uninstall = Join-Path $target 'unins000.exe'
+          $result = Start-Process -FilePath $uninstall -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -WindowStyle Hidden -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw "Uninstall failed: $($result.ExitCode)" }
+          if ($null -ne (Get-ItemProperty -Path $key -Name RegionManager -ErrorAction SilentlyContinue)) { throw 'Autostart entry was not removed.' }

@@ -35,12 +35,17 @@ jobs:
           dotnet publish src/RegionManager.App/RegionManager.App.csproj -c Release -r win-x64 --self-contained true -p:Version=$version -o artifacts/publish
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path artifacts/publish/* -DestinationPath artifacts/RegionManager-win-x64.zip
-          $hash = (Get-FileHash artifacts/RegionManager-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  RegionManager-win-x64.zip" | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler not found.' }
+          & $iscc "/DMyAppVersion=$version" installer/RegionManager.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $files = @('RegionManager-win-x64.zip', 'RegionManager-Setup-win-x64.exe')
+          $lines = foreach ($file in $files) { "$( (Get-FileHash (Join-Path artifacts $file) -Algorithm SHA256).Hash.ToLowerInvariant() )  $file" }
+          $lines | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
       - name: Create GitHub release
         shell: pwsh
         run: |
-          $args = @('release', 'create', $env:GITHUB_REF_NAME, 'artifacts/RegionManager-win-x64.zip', 'artifacts/SHA256SUMS.txt', '--generate-notes')
+          $args = @('release', 'create', $env:GITHUB_REF_NAME, 'artifacts/RegionManager-win-x64.zip', 'artifacts/RegionManager-Setup-win-x64.exe', 'artifacts/SHA256SUMS.txt', '--generate-notes')
           if ($env:GITHUB_REF_NAME.Contains('-')) { $args += '--prerelease' }
           gh @args
         env:
