@@ -73,7 +73,12 @@ public partial class App : System.Windows.Application
 
     private void ShowNotice()
     {
-        if (notice is not null) { notice.Activate(); return; }
+        if (notice is not null)
+        {
+            if (notice.WindowState == WindowState.Minimized) notice.WindowState = WindowState.Normal;
+            notice.Activate();
+            return;
+        }
         notice = new StartupNotice(ShowDashboard);
         notice.Closed += (_, _) => notice = null;
         notice.Show();

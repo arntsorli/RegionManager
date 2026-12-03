@@ -20,7 +20,7 @@ SolidCompression=yes
 WizardStyle=modern
 
 [Tasks]
-Name: "autostart"; Description: "Start RegionManager automatically when I sign in"; Flags: checkedonce
+Name: "autostart"; Description: "Start RegionManager automatically when I sign in"
 
 [Files]
 Source: "..\artifacts\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
