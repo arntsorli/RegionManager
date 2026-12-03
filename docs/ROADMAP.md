@@ -3,14 +3,12 @@
 ## Milestone 0: Foundation (in progress)
 
 - .NET 10 WPF solution, geometry core, tests, CI and tagged portable releases.
-- Configure GitHub's `SNYK_TOKEN` secret and verify the first CI run.
+- GitHub's `SNYK_TOKEN` is configured and CI has passed.
 
 ## Milestone 1: Maximization proof of concept
 
-- Discover monitors and physical-pixel work areas; account for taskbars, negative coordinates and per-monitor DPI.
-- Load and validate monitor-relative region layouts from JSON.
-- Discover and position eligible windows using Win32; implement an event-driven maximization experiment with a disable switch and diagnostic logging.
-- Test restore, Shift bypass, keyboard and title-bar maximization, monitor changes, recursion prevention and elevated/unsupported windows on Windows 11. Document limitations and flicker before adding global hooks or native code.
+- Implemented: monitor and physical-pixel work-area discovery, JSON region layouts, Win32 positioning, an event-driven maximization experiment, disable switch and diagnostics. See [the prototype guide](PROTOTYPE.md).
+- Pending validation: test restore, Shift bypass, keyboard and title-bar maximization, monitor changes, recursion prevention and elevated/unsupported windows on Windows 11. Record limitations and flicker before considering global hooks or native code.
 
 ## Milestone 2: Usable background app
 
@@ -30,4 +28,4 @@
 
 ## Risks
 
-An out-of-process event hook may observe maximization only after Windows has performed it, causing flicker and imperfect restore behavior. DPI virtualization, taskbars, elevated windows and applications that manage their own bounds need real Windows testing. No maximization behavior has been implemented or validated yet.
+An out-of-process event hook observes maximization after Windows has performed it, which can cause flicker. Managed windows are resized normal windows, not natively maximized windows. DPI virtualization, taskbars, elevated windows and applications that manage their own bounds need real Windows testing; see the prototype guide for the current validation status.
