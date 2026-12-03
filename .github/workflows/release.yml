@@ -15,7 +15,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:GITHUB_REF_NAME -cnotmatch '^v0\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9A-Za-z-][0-9A-Za-z-]*))*)?$') { throw 'Expected a v0.MINOR.PATCH tag, optionally with a prerelease suffix.' }
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - uses: actions/setup-node@v4
