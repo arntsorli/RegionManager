@@ -1,6 +1,20 @@
-<Window x:Class="RegionManager.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RegionManager" Height="220" Width="520">
-    <StackPanel Margin="24">
-        <TextBlock FontSize="22" FontWeight="SemiBold" Text="RegionManager" />
-        <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" Text="Project foundation only. Window management and monitor discovery are not implemented yet." />
-    </StackPanel>
+<Window x:Class="RegionManager.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RegionManager — experimental proof of concept" Height="490" Width="720" MinHeight="420" MinWidth="600">
+    <Grid Margin="20">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="RegionManager — proof of concept" />
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="Maximize a normal window to place it in a region. Hold Shift while maximizing to bypass. Use Ctrl+Alt+R to restore the active window." />
+        </StackPanel>
+        <WrapPanel Grid.Row="1" Margin="0,14,0,10">
+            <CheckBox x:Name="EnabledBox" Content="Enable region management" IsChecked="True" VerticalAlignment="Center" Checked="EnabledChanged" Unchecked="EnabledChanged"/>
+            <Button Content="Reload configuration" Click="ReloadClicked" Margin="20,0,0,0" Padding="10,4"/>
+            <Button Content="Refresh monitors" Click="RefreshClicked" Margin="8,0,0,0" Padding="10,4"/>
+        </WrapPanel>
+        <TextBlock Grid.Row="2" TextWrapping="Wrap" x:Name="ConfigText" Margin="0,0,0,8" />
+        <ListBox Grid.Row="3" x:Name="MonitorList" FontFamily="Consolas" />
+        <TextBlock Grid.Row="4" x:Name="StatusText" Margin="0,10,0,0" TextWrapping="Wrap" />
+    </Grid>
 </Window>
