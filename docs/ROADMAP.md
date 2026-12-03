@@ -12,7 +12,8 @@
 
 ## Milestone 2: Usable background app
 
-- Tray lifecycle, single instance, configuration, exclusions, configurable shortcuts, advanced snapping and overlay.
+- Implemented: tray lifecycle, single instance, a manual-start notice, and a per-user installer with optional startup at sign-in. Automatic startup is enabled by default in the installer. Installer and tray behavior still need end-to-end user testing.
+- Remaining: richer configuration, exclusions, configurable shortcuts, advanced snapping and overlay.
 - Experimental direct placement is available via Ctrl+Alt+M and Shift-drag; manual testing across applications, DPI settings and monitors remains necessary.
 
 ## Future: Automatic monitor layouts

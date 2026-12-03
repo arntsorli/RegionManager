@@ -29,7 +29,8 @@ Coordinates and sizes are fractions of the monitor's **work area**, between zero
 
 ## Controls and limitations
 
-- Keep the application open. Untick **Enable region management** to stop intercepting new maximizations. Existing windows stay where they are. Closing the application removes the event hooks and hotkey.
+- The app runs in the system tray; closing the dashboard hides it. Use the tray menu to reopen the dashboard or exit. The installer enables startup on sign-in by default unless the option is unchecked; Windows Startup Apps can also disable it. Automatic startup is silent; manual starts show a notice with a dashboard button. Portable builds do not configure startup.
+- Untick **Enable region management** to stop intercepting new maximizations and direct placement. Existing windows stay where they are. Exiting from the tray removes event hooks and hotkeys.
 - Ctrl+Alt+M places the foreground window directly in the region with the most overlap; for an already maximized window, its previous normal placement is used. Hold Shift while dragging a window and releasing the mouse over a region to place it there. Keep Shift held until the window snaps because the event is delivered asynchronously. Shift-resizing and ordinary dragging are not intended to snap. Dragging across displays with different DPI can change the window's pixel size and may not snap.
 - Hold Shift at the time the maximize event is processed to bypass interception. This is timing-sensitive because WinEvents are asynchronous.
 - Ctrl+Alt+R restores the foreground window's saved placement from before the last snap or maximize. If another application owns a shortcut, the status reports that it is unavailable. A manual move or resize discards the saved placement. Both shortcuts are currently fixed and not configurable.

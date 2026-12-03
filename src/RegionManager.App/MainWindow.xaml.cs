@@ -1,4 +1,5 @@
 using System.IO;
+using System.ComponentModel;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
@@ -17,13 +18,22 @@ public partial class MainWindow : Window
     private HwndSource? source;
     private bool hotkeyRegistered;
     private bool placeHotkeyRegistered;
+    internal bool AllowClose { get; set; }
 
     public MainWindow()
     {
         InitializeComponent();
         ConfigText.Text = $"Configuration: {ConfigPath}";
         SourceInitialized += OnSourceInitialized;
+        Closing += OnClosing;
         Closed += OnClosed;
+    }
+
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (AllowClose) return;
+        e.Cancel = true;
+        Hide();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)

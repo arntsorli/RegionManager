@@ -1,0 +1,14 @@
+<Window x:Class="RegionManager.App.StartupNotice"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RegionManager" Width="470" Height="220" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+    <Grid Margin="22">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock FontSize="19" FontWeight="SemiBold" Text="RegionManager kjører i bakgrunnen" />
+        <TextBlock Grid.Row="1" Margin="0,12,0,12" TextWrapping="Wrap" Text="Du finner appen i systemstatusfeltet ved klokken. Høyreklikk ikonet for å åpne dashbordet eller avslutte. Ikonet kan ligge under pilen for skjulte ikoner." />
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="DashboardButton" Content="Åpne dashbord" Padding="14,6" Margin="0,0,8,0" Click="OpenDashboard" IsDefault="True"/>
+            <Button Content="Lukk" Padding="14,6" Click="Dismiss"/>
+        </StackPanel>
+    </Grid>
+</Window>
