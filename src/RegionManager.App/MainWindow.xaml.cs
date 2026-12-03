@@ -10,11 +10,13 @@ namespace RegionManager.App;
 public partial class MainWindow : Window
 {
     private const int RestoreHotkey = 1;
+    private const int PlaceHotkey = 2;
     private readonly string dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RegionManager");
     private string ConfigPath => Path.Combine(dataDirectory, "layouts.json");
     private WindowManager? manager;
     private HwndSource? source;
     private bool hotkeyRegistered;
+    private bool placeHotkeyRegistered;
 
     public MainWindow()
     {
@@ -42,8 +44,9 @@ public partial class MainWindow : Window
             source = (HwndSource)PresentationSource.FromVisual(this);
             source.AddHook(WindowMessage);
             hotkeyRegistered = RegisterHotKey(source.Handle, RestoreHotkey, 0x0002 | 0x0001 | 0x4000, 0x52);
-            StatusText.Text = hotkeyRegistered ? "Enabled. Restore the active window with Ctrl+Alt+R." : "Enabled, but Ctrl+Alt+R is unavailable (another program may use it).";
-            Log("Started; hotkey registered=" + hotkeyRegistered);
+            placeHotkeyRegistered = RegisterHotKey(source.Handle, PlaceHotkey, 0x0002 | 0x0001 | 0x4000, 0x4D);
+            StatusText.Text = $"Enabled. Ctrl+Alt+M: {(placeHotkeyRegistered ? "available" : "unavailable")}; Ctrl+Alt+R: {(hotkeyRegistered ? "available" : "unavailable")}.";
+            Log($"Started; restore hotkey={hotkeyRegistered}; place hotkey={placeHotkeyRegistered}");
             RefreshMonitors();
         }
         catch (Exception ex)
@@ -59,6 +62,10 @@ public partial class MainWindow : Window
         if (message == HotkeyMessage && wParam.ToInt32() == RestoreHotkey)
         {
             manager?.RestoreForeground(); handled = true;
+        }
+        else if (message == HotkeyMessage && wParam.ToInt32() == PlaceHotkey)
+        {
+            manager?.PlaceForeground(); handled = true;
         }
         else if (message is 0x007E or 0x001A) Dispatcher.BeginInvoke(RefreshMonitors);
         return IntPtr.Zero;
@@ -107,6 +114,7 @@ public partial class MainWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         if (source is not null && hotkeyRegistered) UnregisterHotKey(source.Handle, RestoreHotkey);
+        if (source is not null && placeHotkeyRegistered) UnregisterHotKey(source.Handle, PlaceHotkey);
         source?.RemoveHook(WindowMessage);
         manager?.Dispose();
         Log("Stopped.");

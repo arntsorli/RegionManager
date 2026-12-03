@@ -12,6 +12,6 @@ dotnet test RegionManager.sln --configuration Release
 dotnet run --project src/RegionManager.App
 ```
 
-The application shows detected monitors and creates `%LOCALAPPDATA%\RegionManager\layouts.json` on first run. It defaults to two equal regions. Edit the file and use **Reload configuration** to change the layout. Hold Shift while maximizing to bypass the prototype; use Ctrl+Alt+R to restore the foreground window's saved placement. The application must remain open to manage windows.
+The application shows detected monitors and creates `%LOCALAPPDATA%\RegionManager\layouts.json` on first run. It defaults to two equal regions. Edit the file and use **Reload configuration** to change the layout. Press Ctrl+Alt+M to place the foreground window directly, or hold Shift while dragging and releasing it over a region. Hold Shift while maximizing to bypass region handling; Ctrl+Alt+R restores the saved placement. The application must remain open to manage windows.
 
 See [release and security setup](docs/RELEASING.md). The application has no telemetry or online service requirement; CI uses GitHub Actions and Snyk.

@@ -6,7 +6,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel>
             <TextBlock FontSize="20" FontWeight="SemiBold" Text="RegionManager — proof of concept" />
-            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="Maximize a normal window to place it in a region. Hold Shift while maximizing to bypass. Use Ctrl+Alt+R to restore the active window." />
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="Maximize to use a region; hold Shift to bypass. Ctrl+Alt+M places the active window directly. Hold Shift while dragging and releasing to snap. Ctrl+Alt+R restores." />
         </StackPanel>
         <WrapPanel Grid.Row="1" Margin="0,14,0,10">
             <CheckBox x:Name="EnabledBox" Content="Enable region management" IsChecked="True" VerticalAlignment="Center" Checked="EnabledChanged" Unchecked="EnabledChanged"/>

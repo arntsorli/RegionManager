@@ -5,6 +5,24 @@ namespace RegionManager.Tests;
 public class LayoutTests
 {
     [Fact]
+    public void DragMustMoveWithoutResizingToBeEligibleForSnapping()
+    {
+        var start = new ScreenRect(10, 10, 400, 300);
+        Assert.True(RegionSelector.IsMoveWithoutResize(start, new ScreenRect(20, 10, 400, 300)));
+        Assert.False(RegionSelector.IsMoveWithoutResize(start, start));
+        Assert.False(RegionSelector.IsMoveWithoutResize(start, new ScreenRect(20, 10, 390, 300)));
+    }
+
+    [Fact]
+    public void SelectsPointOnNegativeMonitorAndResolvesSharedEdges()
+    {
+        ScreenRect[] regions = [new(-1000, 0, 500, 800), new(-500, 0, 500, 800)];
+        Assert.Equal(regions[0], RegionSelector.SelectAtPoint(-750, 1, regions));
+        Assert.Equal(regions[1], RegionSelector.SelectAtPoint(-500, 1, regions));
+        Assert.Null(RegionSelector.SelectAtPoint(0, 1, regions));
+    }
+
+    [Fact]
     public void ConvertsRelativeCoordinatesAgainstNegativeWorkArea()
     {
         var r = new RelativeRegion { X = 0.25, Y = 0.5, Width = 0.5, Height = 0.5 };

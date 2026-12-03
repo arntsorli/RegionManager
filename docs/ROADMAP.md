@@ -12,7 +12,8 @@
 
 ## Milestone 2: Usable background app
 
-- Tray lifecycle, single instance, configuration, exclusions, shortcuts, snapping and overlay.
+- Tray lifecycle, single instance, configuration, exclusions, configurable shortcuts, advanced snapping and overlay.
+- Experimental direct placement is available via Ctrl+Alt+M and Shift-drag; manual testing across applications, DPI settings and monitors remains necessary.
 
 ## Future: Automatic monitor layouts
 

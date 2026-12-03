@@ -70,6 +70,17 @@ public sealed class RelativeRegion
 
 public static class RegionSelector
 {
+    public static bool IsMoveWithoutResize(ScreenRect start, ScreenRect end) =>
+        start.Width == end.Width && start.Height == end.Height && start != end;
+
+    public static ScreenRect? SelectAtPoint(int x, int y, IReadOnlyList<ScreenRect> regions)
+    {
+        foreach (var region in regions)
+            if (x >= region.X && y >= region.Y && (long)x < (long)region.X + region.Width && (long)y < (long)region.Y + region.Height)
+                return region;
+        return null;
+    }
+
     public static ScreenRect? Select(ScreenRect window, IReadOnlyList<ScreenRect> regions)
     {
         ScreenRect? best = null;
