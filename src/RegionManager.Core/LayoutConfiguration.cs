@@ -34,11 +34,13 @@ public sealed class LayoutConfiguration
         }
     }
 
+    public IReadOnlyList<RelativeRegion> AreasFor(string device) =>
+        (Monitors.FirstOrDefault(m => string.Equals(m.Device, device, StringComparison.OrdinalIgnoreCase))
+            ?? Monitors.FirstOrDefault(m => m.Device == "*"))?.Regions ?? [];
+
     public IReadOnlyList<ScreenRect> RegionsFor(string device, ScreenRect workArea)
     {
-        var layout = Monitors.FirstOrDefault(m => string.Equals(m.Device, device, StringComparison.OrdinalIgnoreCase))
-            ?? Monitors.FirstOrDefault(m => m.Device == "*");
-        return layout?.Regions.Select(r => r.ToPixels(workArea)).Where(r => r.Width > 0 && r.Height > 0).ToArray() ?? [];
+        return AreasFor(device).Select(r => r.ToPixels(workArea)).Where(r => r.Width > 0 && r.Height > 0).ToArray();
     }
 }
 

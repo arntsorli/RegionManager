@@ -15,6 +15,8 @@
 - Implemented: tray lifecycle, single instance, a manual-start notice, and a per-user installer with optional startup at sign-in. Automatic startup is enabled by default in the installer. Installer and tray behavior still need end-to-end user testing.
 - Remaining: richer configuration, exclusions, configurable shortcuts, advanced snapping and overlay.
 - Experimental direct placement is available via Ctrl+Alt+M and Shift-drag; manual testing across applications, DPI settings and monitors remains necessary.
+- A visual area editor, three removable presets and directional Win+arrow handling are implemented experimentally; physical keyboard input, editing interactions and Windows Snap compatibility remain to be verified.
+- Experimental remembered window positions restore unambiguous windows at startup or when opened; real-world compatibility, identity stability and multi-window scenarios need Windows testing.
 
 ## Future: Automatic monitor layouts
 

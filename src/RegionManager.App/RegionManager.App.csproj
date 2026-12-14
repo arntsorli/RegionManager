@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <EmbeddedResource Include="RegionManager.ico" />
     <ProjectReference Include="..\RegionManager.Core\RegionManager.Core.csproj" />
   </ItemGroup>
 
@@ -13,8 +14,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <!-- WPF needs process-wide DPI awareness in the manifest before any window is created. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <ApplicationIcon>RegionManager.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
 </Project>
-

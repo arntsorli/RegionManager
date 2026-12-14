@@ -1,14 +1,18 @@
 <Window x:Class="RegionManager.App.StartupNotice"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="RegionManager" Width="470" Height="220" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
-    <Grid Margin="22">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <TextBlock FontSize="19" FontWeight="SemiBold" Text="RegionManager kjører i bakgrunnen" />
-        <TextBlock Grid.Row="1" Margin="0,12,0,12" TextWrapping="Wrap" Text="Du finner appen i systemstatusfeltet ved klokken. Høyreklikk ikonet for å åpne dashbordet eller avslutte. Ikonet kan ligge under pilen for skjulte ikoner." />
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="DashboardButton" Content="Åpne dashbord" Padding="14,6" Margin="0,0,8,0" Click="OpenDashboard" IsDefault="True"/>
-            <Button Content="Lukk" Padding="14,6" Click="Dismiss"/>
+        Title="RegionManager" Width="438" SizeToContent="Height" ResizeMode="NoResize"
+        Background="White" Foreground="#182138" FontSize="13" WindowStartupLocation="CenterScreen">
+    <Window.Resources><ResourceDictionary Source="/RegionManager.App;component/Theme.xaml"/></Window.Resources>
+    <StackPanel Margin="26">
+        <StackPanel Orientation="Horizontal">
+            <Image Width="30" Source="{StaticResource Mark}" Margin="0,0,14,0"/>
+            <TextBlock FontSize="21" FontWeight="SemiBold" Text="RegionManager"/>
         </StackPanel>
-    </Grid>
+        <TextBlock Style="{StaticResource Caption}" Margin="0,16,0,22" Text="Appen kjører i bakgrunnen. Høyreklikk ikonet ved klokken for å åpne dashbordet eller avslutte. Se under skjulte ikoner hvis du ikke finner det."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Lukk" Click="Dismiss" IsCancel="True" Margin="0,0,8,0"/>
+            <Button x:Name="DashboardButton" Content="Åpne dashbord" Style="{StaticResource Primary}" Click="OpenDashboard" IsDefault="True"/>
+        </StackPanel>
+    </StackPanel>
 </Window>

@@ -12,6 +12,7 @@ public partial class App : System.Windows.Application
     private Mutex? instanceMutex;
     private EventWaitHandle? activateEvent;
     private RegisteredWaitHandle? activateWait;
+    private System.Drawing.Icon? trayImage;
     private Forms.NotifyIcon? trayIcon;
     private MainWindow? dashboard;
     private StartupNotice? notice;
@@ -42,11 +43,13 @@ public partial class App : System.Windows.Application
             _ = new WindowInteropHelper(dashboard).EnsureHandle();
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Åpne dashbord", null, (_, _) => ShowDashboard());
+            menu.Items.Add("Gjenopprett vinduer", null, (_, _) => dashboard?.ReapplyWindows());
             menu.Items.Add("Avslutt", null, (_, _) => ExitApplication());
+            trayImage = new System.Drawing.Icon(typeof(App), "RegionManager.ico");
             trayIcon = new Forms.NotifyIcon
             {
                 Text = "RegionManager",
-                Icon = System.Drawing.SystemIcons.Application,
+                Icon = trayImage,
                 ContextMenuStrip = menu,
                 Visible = true
             };
@@ -95,13 +98,23 @@ public partial class App : System.Windows.Application
 
     private void ExitApplication()
     {
-        if (dashboard is not null) { dashboard.AllowClose = true; dashboard.Close(); }
+        if (dashboard is not null)
+        {
+            foreach (var editor in dashboard.OwnedWindows.OfType<AreaEditor>().ToArray())
+            {
+                editor.Close();
+                if (editor.IsVisible) return;
+            }
+            dashboard.AllowClose = true;
+            dashboard.Close();
+            if (!dashboard.AllowClose) return;
+        }
         Shutdown();
     }
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
-        if (dashboard is not null) dashboard.AllowClose = true;
+        if (dashboard is not null) { dashboard.AllowClose = true; dashboard.IsSessionEnding = true; }
         base.OnSessionEnding(e);
     }
 
@@ -115,6 +128,7 @@ public partial class App : System.Windows.Application
             trayIcon.ContextMenuStrip?.Dispose();
             trayIcon.Dispose();
         }
+        trayImage?.Dispose();
         if (ownsMutex) instanceMutex?.ReleaseMutex();
         instanceMutex?.Dispose();
         base.OnExit(e);

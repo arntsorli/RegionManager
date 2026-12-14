@@ -12,14 +12,39 @@ internal sealed class WindowManager : IDisposable
     private readonly Dictionary<IntPtr, (uint ProcessId, WindowPlacement Placement, ScreenRect Bounds)> moving = [];
     private readonly List<IntPtr> hooks = [];
     private readonly Action<string> log;
-    private bool handling;
-    public bool Enabled { get; set; } = true;
+    public WindowMemory Memory { get; }
+    private WindowPositioner Positioner => Memory.Positioner;
+    public bool Enabled
+    {
+        get;
+        set
+        {
+            field = value;
+            if (!value)
+            {
+                moving.Clear();
+                Positioner.CancelAll();
+            }
+        }
+    } = true;
     public LayoutConfiguration Configuration { get; set; }
+    public ResolutionLayouts ResolutionLayouts { get; set; } = new();
 
-    public WindowManager(LayoutConfiguration config, Action<string> log)
+    public IReadOnlyList<ScreenRect> RegionsFor(MonitorInfo monitor)
+    {
+        var bounds = monitor.Monitor.ToScreenRect();
+        var work = monitor.Work.ToScreenRect();
+        return ResolutionLayouts.RegionsFor(bounds.Width, bounds.Height, work) ?? Configuration.RegionsFor(monitor.Device, work);
+    }
+
+    public WindowManager(LayoutConfiguration config, string dataDirectory, Action<string> log)
     {
         Configuration = config;
         this.log = log;
+        Memory = new WindowMemory(dataDirectory, () => Enabled, log, () => ResolutionLayouts)
+        {
+            IsMoving = moving.ContainsKey
+        };
         callback = OnWinEvent;
         try
         {
@@ -38,8 +63,9 @@ internal sealed class WindowManager : IDisposable
         if (hwnd == IntPtr.Zero || objectId != 0 || childId != 0) return;
         try
         {
-            if (eventType == Destroy) { saved.Remove(hwnd); bypassed.Remove(hwnd); moving.Remove(hwnd); return; }
-            if (handling) return;
+            if (eventType == Destroy) { saved.Remove(hwnd); bypassed.Remove(hwnd); moving.Remove(hwnd); Memory.ForgetWindow(hwnd); return; }
+            if (Positioner.IsBusy(hwnd)) return;
+            if (IsIconic(hwnd)) { moving.Remove(hwnd); return; }
             if (eventType == MoveSizeStart) { BeginMove(hwnd); return; }
             if (eventType == MoveSizeEnd) { EndMove(hwnd); return; }
             if (!IsZoomed(hwnd))
@@ -49,23 +75,20 @@ internal sealed class WindowManager : IDisposable
                     saved.Remove(hwnd);
                 return;
             }
-            if (!Enabled) return;
-            if (bypassed.Contains(hwnd)) return;
+            if (!Enabled || bypassed.Contains(hwnd)) return;
             if ((GetAsyncKeyState(0x10) & 0x8000) != 0) { bypassed.Add(hwnd); log($"Bypassed hwnd=0x{hwnd.ToInt64():X}"); return; }
             if (!IsEligible(hwnd)) return;
-            handling = true;
-            try { Constrain(hwnd); }
-            finally { handling = false; }
+            PlaceByOverlap(hwnd);
         }
         catch (Exception ex) { log($"Window event error: {ex}"); }
     }
 
-    private static bool IsEligible(IntPtr hwnd)
+    internal static bool IsEligible(IntPtr hwnd, bool includeMinimized = false)
     {
-        if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || GetAncestor(hwnd, 2) != hwnd) return false;
+        if (!IsWindowVisible(hwnd) || (!includeMinimized && IsIconic(hwnd)) || GetAncestor(hwnd, 2) != hwnd) return false;
         GetWindowThreadProcessId(hwnd, out uint pid);
         int style = GetWindowLong(hwnd, -16);
-        return pid != (uint)Environment.ProcessId && (style & 0x00C00000) == 0x00C00000 && (style & 0x00010000) != 0 && (style & 0x00040000) != 0;
+        return pid != 0 && pid != (uint)Environment.ProcessId && !IsHungAppWindow(hwnd) && (style & 0x00C00000) == 0x00C00000 && (style & 0x00010000) != 0 && (style & 0x00040000) != 0;
     }
 
     private void BeginMove(IntPtr hwnd)
@@ -82,35 +105,64 @@ internal sealed class WindowManager : IDisposable
     {
         if (!moving.Remove(hwnd, out var start) || !Enabled || !IsEligible(hwnd) || IsZoomed(hwnd)) return;
         GetWindowThreadProcessId(hwnd, out uint pid);
-        if (pid != start.ProcessId || (GetAsyncKeyState(0x10) & 0x8000) == 0 || !GetWindowRect(hwnd, out var current)) return;
+        if (pid != start.ProcessId || !GetWindowRect(hwnd, out var current)) return;
         var bounds = current.ToScreenRect();
-        // Do not turn Shift-resizing or merely opening and cancelling a move into a snap.
-        if (!RegionSelector.IsMoveWithoutResize(start.Bounds, bounds)) return;
-        if (!GetCursorPos(out var cursor)) return;
+        if (bounds == start.Bounds) return;
+        saved.Remove(hwnd);
+        // Shift-resizing must still remember the new bounds without snapping.
         var monitor = MonitorInfo.Create();
-        if (!GetMonitorInfo(MonitorFromPoint(cursor, 0), ref monitor)) return;
-        var region = RegionSelector.SelectAtPoint(cursor.X, cursor.Y, Configuration.RegionsFor(monitor.Device, monitor.Work.ToScreenRect()));
-        if (region is null) return;
-        handling = true;
-        try { ApplyRegion(hwnd, monitor.Device, region.Value, start.Placement); }
-        finally { handling = false; }
+        if (RegionSelector.IsMoveWithoutResize(start.Bounds, bounds)
+            && (GetAsyncKeyState(0x10) & 0x8000) != 0 && GetCursorPos(out var cursor)
+            && GetMonitorInfo(MonitorFromPoint(cursor, 0), ref monitor)
+            && RegionSelector.SelectAtPoint(cursor.X, cursor.Y, RegionsFor(monitor)) is { } region)
+            ApplyRegion(hwnd, monitor.Device, region, start.Placement);
+        else Memory.Remember(hwnd);
     }
 
     public void PlaceForeground()
     {
-        if (!Enabled) { log("Direct placement ignored while disabled."); return; }
         var hwnd = GetForegroundWindow();
-        if (!IsEligible(hwnd) || !GetWindowRect(hwnd, out var bounds)) return;
+        if (Enabled && IsEligible(hwnd)) PlaceByOverlap(hwnd);
+    }
+
+    private void PlaceByOverlap(IntPtr hwnd)
+    {
         var placement = WindowPlacement.Create();
-        if (!GetWindowPlacement(hwnd, ref placement)) { LogError("GetWindowPlacement"); return; }
         var monitor = MonitorInfo.Create();
-        if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref monitor)) { LogError("GetMonitorInfo"); return; }
+        if (!GetWindowPlacement(hwnd, ref placement) || !GetWindowRect(hwnd, out var bounds)
+            || !GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref monitor)) return;
         var source = IsZoomed(hwnd) ? NormalScreenRect(placement, monitor) : bounds.ToScreenRect();
-        var region = RegionSelector.Select(source, Configuration.RegionsFor(monitor.Device, monitor.Work.ToScreenRect()));
-        if (region is null) { log("No matching region for foreground window."); return; }
-        handling = true;
-        try { ApplyRegion(hwnd, monitor.Device, region.Value, placement); }
-        finally { handling = false; }
+        if (RegionSelector.Select(source, RegionsFor(monitor)) is { } region)
+            ApplyRegion(hwnd, monitor.Device, region, placement);
+    }
+
+    public Action? PrepareMove(IntPtr hwnd, AreaDirection direction)
+    {
+        GetWindowThreadProcessId(hwnd, out uint pid);
+        if (Positioner.IsBusy(hwnd) || FindMove(hwnd, direction) is not { } move) return null;
+        return () =>
+        {
+            GetWindowThreadProcessId(hwnd, out uint currentPid);
+            if (!Enabled || currentPid != pid || GetForegroundWindow() != hwnd) return;
+            ApplyRegion(hwnd, move.Device, move.Target, move.Placement);
+        };
+    }
+
+    private (ScreenRect Target, WindowPlacement Placement, string Device)? FindMove(IntPtr hwnd, AreaDirection direction)
+    {
+        if (!Enabled || !IsEligible(hwnd) || !GetWindowRect(hwnd, out var bounds)) return null;
+        var placement = WindowPlacement.Create();
+        if (!GetWindowPlacement(hwnd, ref placement)) return null;
+        var monitor = MonitorInfo.Create();
+        if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref monitor)) return null;
+        var source = IsZoomed(hwnd) ? NormalScreenRect(placement, monitor) : bounds.ToScreenRect();
+        var monitors = GetMonitors();
+        if (monitors is null) return null;
+        var areas = monitors.SelectMany(info => RegionsFor(info).Select(region => (Bounds: region, info.Device))).ToArray();
+        var target = AreaNavigation.Next(source, areas.Select(area => area.Bounds).ToArray(), direction);
+        if (target is null) return null;
+        var device = areas.First(area => area.Bounds == target.Value).Device;
+        return (target.Value, placement, device);
     }
 
     private static ScreenRect NormalScreenRect(WindowPlacement placement, MonitorInfo monitor)
@@ -119,54 +171,41 @@ internal sealed class WindowManager : IDisposable
         return normal with { X = normal.X + monitor.Work.Left - monitor.Monitor.Left, Y = normal.Y + monitor.Work.Top - monitor.Monitor.Top };
     }
 
-    private void Constrain(IntPtr hwnd)
-    {
-        var placement = WindowPlacement.Create();
-        if (!GetWindowPlacement(hwnd, ref placement)) { LogError("GetWindowPlacement"); return; }
-        var monitor = MonitorInfo.Create();
-        if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref monitor)) { LogError("GetMonitorInfo"); return; }
-        // NormalPosition uses workspace coordinates for ordinary top-level windows.
-        var normal = NormalScreenRect(placement, monitor);
-        var region = RegionSelector.Select(normal, Configuration.RegionsFor(monitor.Device, monitor.Work.ToScreenRect()));
-        if (region is null) { log($"No matching region hwnd=0x{hwnd.ToInt64():X} monitor={monitor.Device}"); return; }
-        ApplyRegion(hwnd, monitor.Device, region.Value, placement);
-    }
-
     private void ApplyRegion(IntPtr hwnd, string device, ScreenRect region, WindowPlacement placement)
     {
         GetWindowThreadProcessId(hwnd, out uint pid);
         if (!saved.TryGetValue(hwnd, out var original) || original.ProcessId != pid)
             original = (pid, placement, region);
-        if (IsZoomed(hwnd))
+        Positioner.Move(hwnd, pid, region, actual =>
         {
-            var restore = placement;
-            restore.ShowCmd = 1;
-            if (!SetWindowPlacement(hwnd, ref restore)) { LogError("SetWindowPlacement"); return; }
-        }
-        saved[hwnd] = (pid, original.Placement, region);
-        if (!SetWindowPos(hwnd, IntPtr.Zero, region.X, region.Y, region.Width, region.Height, NoZOrder | NoActivate))
-        {
-            var previous = placement;
-            SetWindowPlacement(hwnd, ref previous);
-            saved.Remove(hwnd);
-            LogError("SetWindowPos"); return;
-        }
-        log($"Placed hwnd=0x{hwnd.ToInt64():X} pid={pid} monitor={device} region={region}");
+            saved[hwnd] = (pid, original.Placement, actual);
+            log($"Placed hwnd=0x{hwnd:X} pid={pid} monitor={device} requested={region} actual={actual}");
+            Memory.Remember(hwnd);
+        });
     }
 
-    public void RestoreForeground()
+    public void RestoreForeground() => RestoreWindow(GetForegroundWindow());
+
+    private void RestoreWindow(IntPtr hwnd)
     {
-        var hwnd = GetForegroundWindow();
+        if (!Enabled) return;
         if (!saved.TryGetValue(hwnd, out var entry) || !IsWindow(hwnd)) { log("No saved placement for foreground window."); return; }
         GetWindowThreadProcessId(hwnd, out uint pid);
         if (entry.ProcessId != pid) { saved.Remove(hwnd); return; }
-        var placement = entry.Placement;
-        placement.ShowCmd = 1;
-        if (!SetWindowPlacement(hwnd, ref placement)) { LogError("Restore"); return; }
-        saved.Remove(hwnd);
-        log($"Restored hwnd=0x{hwnd.ToInt64():X}");
+        Positioner.Restore(hwnd, pid, entry.Placement, _ =>
+        {
+            saved.Remove(hwnd);
+            Memory.Remember(hwnd);
+            log($"Restored hwnd=0x{hwnd:X}");
+        });
     }
 
-    private void LogError(string operation) => log($"{operation} failed: {new Win32Exception().Message}");
-    public void Dispose() { foreach (var hook in hooks) UnhookWinEvent(hook); hooks.Clear(); GC.KeepAlive(callback); }
+    public void Dispose()
+    {
+        Enabled = false;
+        Memory.Dispose();
+        foreach (var hook in hooks) UnhookWinEvent(hook);
+        hooks.Clear();
+        GC.KeepAlive(callback);
+    }
 }
